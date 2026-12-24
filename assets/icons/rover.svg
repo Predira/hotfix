@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bay" x2="0" y2="1">
+      <stop stop-color="#323d45"/><stop offset="1" stop-color="#182028"/>
+    </linearGradient>
+    <linearGradient id="shell" x2=".28" y2="1">
+      <stop stop-color="#ffa44d"/><stop offset=".45" stop-color="#ff792f"/><stop offset="1" stop-color="#e74a14"/>
+    </linearGradient>
+    <linearGradient id="visor" x2=".45" y2="1">
+      <stop stop-color="#35434c"/><stop offset="1" stop-color="#111820"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bay)"/>
+  <path d="M-25 446 159 280h194l184 166v66H-25z" fill="#ffffff" opacity=".045"/>
+  <path d="M-14 451 177 280m353 171L335 280" stroke="#fefce2" stroke-width="24" opacity=".08"/>
+  <g id="robot">
+    <ellipse cx="256" cy="401" rx="164" ry="25" fill="#0b1014" opacity=".6"/>
+    <g fill="#0f171c" stroke="#738087" stroke-width="7">
+      <rect x="81" y="215" width="73" height="168" rx="29"/>
+      <rect x="358" y="215" width="73" height="168" rx="29"/>
+    </g>
+    <path d="M84 261h54m-54 39h54m-54 39h54m236-78h54m-54 39h54m-54 39h54" stroke="#475057" stroke-width="12"/>
+    <rect x="219" y="83" width="74" height="79" rx="28" fill="#ff851b"/>
+    <rect x="229" y="93" width="54" height="44" rx="18" fill="#ffd46a"/>
+    <path d="M204 140h104" stroke="#131a1f" stroke-linecap="round" stroke-width="18"/>
+    <rect x="113" y="151" width="286" height="230" rx="76" fill="#992f12"/>
+    <rect x="113" y="136" width="286" height="224" rx="72" fill="url(#shell)"/>
+    <path d="M145 169q11-20 60-20h104q46 0 58 20" fill="none" stroke="#ffc588" stroke-width="6" stroke-linecap="round"/>
+    <rect x="133" y="174" width="246" height="147" rx="52" fill="#bc441d"/>
+    <rect x="133" y="168" width="246" height="147" rx="52" fill="#fff0ca"/>
+    <rect x="143" y="178" width="226" height="127" rx="43" fill="url(#visor)"/>
+    <path d="M207 220v42m98-42v42" stroke="#fff3cd" stroke-width="32" stroke-linecap="round"/>
+    <path d="M229 339h54" stroke="#a43916" stroke-width="9" stroke-linecap="round"/>
+  </g>
+</svg>

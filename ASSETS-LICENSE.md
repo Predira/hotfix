@@ -9,9 +9,16 @@ The bundled Barlow and JetBrains Mono fonts have their own SIL Open Font License
 The unmodified LOB7 Rooms SDK is documented in `THIRD_PARTY_NOTICES.md`.
 
 The game includes the ElevenLabs and Suno recordings listed below, under
-separate service-specific terms. No Blender renders are included. The image
-manifest remains empty; the game draws procedural substitutes. Missing audio
-cues produce silence.
+separate service-specific terms. Missing audio cues produce silence.
+
+## Hotfix 2 artwork
+
+The warehouse illustration in `assets/img/hotfix-v2.png` was generated for
+this game with OpenAI image generation on 2026-12-24. The exact prompt,
+resolution and SHA-256 digest are in `assets/img/provenance.json`. The image
+is included as game artwork, separately from the MIT code license.
+The launcher icons are original Hotfix vectors in `assets/icons/rover.svg`
+and PNG renditions under the same MIT license as the other interface icons.
 
 ## Included ElevenLabs sound effects
 

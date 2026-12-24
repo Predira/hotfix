@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { checkpoint, readSave, writeSave, validateSave, recordBest, SAVE_KEY } from '../src/ui/storage.js';
+import { seriesTotals,seriesDialog } from '../src/ui/postmortem.js';
+import { trimTicketCache } from '../src/tickets/daily.js';
 
 const initial = () => validateSave({ schemaVersion: 1 });
 const roundTrip = save => validateSave(JSON.parse(JSON.stringify(save)));
@@ -50,6 +52,15 @@ export default async function run() {
     assert.equal(save.sprint.run.index, 1); assert.equal(save.sprint.run.results.length, 1);
     checkpoint(save, snapshot('sprint', { index: 7, phase: 'result' }));
     assert.equal(save.sprint, null); assert.equal(save.session, null, 'completed Sprint clears active checkpoints');
+    const sprint=roundTrip(save).lastSprint;
+    assert.deepEqual(seriesTotals(sprint.results),{solved:8,total:8,stars:16,patches:8,cycles:16,falls:4,elapsed:9872});
+    assert.equal(seriesTotals([{stars:0}]).elapsed,null,'legacy series without measured times never display a fake duration');
+    assert.equal(seriesDialog('sprint',sprint.results).match(/data-practice=/g).length,8);
+    checkpoint(save,snapshot('backlog',{practice:true,phase:'result'}));
+    assert.deepEqual(roundTrip(save).lastSprint,sprint,'practice leaves the completed series available');
+    checkpoint(save,snapshot('sprint',{seed:'new'}));
+    assert.deepEqual(roundTrip(save).lastSprint,sprint,'starting another Sprint does not erase the previous score');
+    assert.equal(roundTrip({...save,lastSprint:{seed:0,results:[]}}).lastSprint,undefined);
 
     save = initial();
     checkpoint(save, snapshot('daily'));
@@ -70,6 +81,8 @@ export default async function run() {
     save = roundTrip(save);
     assert.equal(save.daily.complete, true); assert.equal(save.daily.results.length, 5); assert.equal(save.daily.session, null);
     const officialScore = JSON.stringify(save.daily);
+    assert.equal(seriesDialog('daily',save.daily.results).match(/data-practice=/g).length,5);
+    assert.equal(seriesTotals(save.daily.results).elapsed,6170);
     checkpoint(save, snapshot('daily', { practice: true }));
     checkpoint(save, snapshot('daily', { index: 4, phase: 'result', practice: true, results: Array.from({ length: 5 }, (_, index) => result(index, 3, [1, 2, 2, 3, 4][index], 'practice')) }));
     save = roundTrip(save);
@@ -99,6 +112,22 @@ export default async function run() {
     const sanitized = validateSave({ schemaVersion: 1, settings: { lang: 'xx', speed: 99, music: 5, sfx: -1 } });
     assert.deepEqual(sanitized.settings, { lang: null, speed: 1, reduceMotion: false, music: 1, sfx: 0 });
     memory.set(SAVE_KEY, '{broken'); assert.deepEqual(readSave(), initial(), 'malformed stored JSON falls back safely');
+    const full={
+      get length(){return memory.size;},key:i=>[...memory.keys()][i],removeItem:key=>memory.delete(key),
+      getItem:storage.getItem,
+      setItem(key,value){
+        if(memory.size>2)throw new DOMException('Full','QuotaExceededError');
+        storage.setItem(key,value);
+      }
+    };
+    Object.defineProperty(globalThis,'localStorage',{configurable:true,value:full});
+    memory.set('other.game.save','intact');
+    for(let i=0;i<130;i++)memory.set('hotfix.ticket.v3:1:'+i,'cached');
+    assert.equal(trimTicketCache(full),34);
+    assert.equal(memory.get(SAVE_KEY),'{broken');
+    assert(writeSave(save),'on quota failure, discard only reconstructible tickets and retry');
+    assert.deepEqual(readSave(),roundTrip(save));
+    assert.equal(memory.get('other.game.save'),'intact');
     Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem() { throw new Error('Private mode'); }, setItem() { throw new Error('Quota exceeded'); } } });
     assert.deepEqual(readSave(), initial(), 'private storage never prevents startup');
     assert.equal(writeSave(save), false, 'quota failure is reported without throwing');

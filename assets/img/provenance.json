@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "images": [
+    {
+      "key": "title/rover",
+      "path": "assets/img/hotfix-v2.png",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "generatedOn": "2026-12-24",
+      "service": "OpenAI ChatGPT image generation (built-in imagegen)",
+      "source": "Original generation for Hotfix 2",
+      "sha256": "ac26213c154ff3f7ef9681e994c73ed314a8f731cb6617611d08cb6a4b5fe863",
+      "prompt": "Create one spectacular original videogame key art illustration, landscape 3:2, for a premium indie logic puzzle videogame set in a clean robot sorting facility. Full bleed illustration ONLY. No typography, letters, digits, symbols that look like lettering, logos, watermark, user interface, borders, or attached badges.\n\nA very appealing, iconic short, slightly wide boxy ORANGE warehouse maintenance rover is the single protagonist, a fully original design. Its one-piece body is vivid safety orange enamel with generous corner radii, slightly sloped front face, very fine panel seams and a couple of steel fasteners. Its expression is a single glossy rounded rectangular black glass screen, framed by a narrow warm pale ivory rim, with exactly TWO lit ivory vertical pill-shaped friendly eyes, no mouth. Two chunky, broad, tactile graphite rubber tank treads on either side with molded rectangular cleats and visible hub details. A few dark cooling slots and one miniature amber safety light with a black base on top, a pair of white racing stripes offset on the top right. No arms, no legs. It is driving forward confidently along the marked floor toward the viewer and to our LEFT. Low, compact, industrial and lovable. Big and close. A three-quarter front view, seen from slightly above. Entire robot clearly visible from roof to tracks with a grounding shadow. The robot's center is at 54 percent of image width and 52 percent height, fills about 55 percent of image width and 70 percent of image height. High contrast, readable silhouette even as a thumbnail. It should feel like a real collectible miniature, rich bevel detail, fine speckled engineering plastic and rubber, restrained wear only along edges.\n\nEnvironment: Space and light, a stylish industrial puzzle-board floor of large warm off-white interlocking square metal slabs, subtle rivets and recessed seams. Broad painted tangerine directional chevrons / path following around a corner on the floor, sparing graphic black and yellow hazard stripes at a recessed conveyor gap near the lower RIGHT. One small teal steel shipping crate in the soft focus background on the right, pale concrete dividers, hazy distant rack shelving, orderly in bright diffuse daylight. Airy pale warm grey and ivory overall. Keep the leftmost 20 percent quiet and very pale with empty warehouse floor continuing off canvas. The industrial setting is suggested, not busy. Diagonally composed with a graphic sense of movement.\n\nRender style: high-end stylized 3D animation film still with exquisite product design, almost tactile, subtle cinematic tilt-shift, deeply considered lighting, rich ambient occlusion, soft warm sunlight from upper left, soft shadow to bottom right, slight warm edge light. Strong confident silhouette and unmistakable saturated safety orange of the hero against muted warm white and pale blue grey setting. Optimistic, clever, playful. No other robots or people. No flying props, cables or sparks. No text."
+    }
+  ]
+}

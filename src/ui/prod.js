@@ -1,3 +1,4 @@
+import { playTimeline } from './timeline.js';
 import { setupProd, rankRobots, BOT_LEVELS } from '../prod/setup.js';
 import { createLocalGame } from '../net/local.js';
 import { preview, summarizeTrace } from '../core/trace.js';
@@ -22,12 +23,13 @@ const todaySeed = () => `daily-${new Date().toISOString().slice(0, 10)}`;
 export function createProdUI(initialContainer, options = {}) {
   const settings = options.settings ?? { speed: 1, reduceMotion: false };
   let container = null, disposed = false, game = null, phase = 'configure', world = null, displayWorld = null;
-  let busy = false, selected = 0, pending = null, hoverPatch = null, activeTick = -1, lastSlot = -1;
-  let config = { seed: todaySeed(), bots: 3, level: 'ops' };
+  let busy = false, selected = 0, pending = null, hoverPatch = null, activeTick = -1;
+  let config = { seed: todaySeed(), bots: 3, level: 'intern' };
   let observed = {}, currentOps = {}, log = [], observationLog = [], frames = [], lastCycle = [], lastClaimTraces = {};
   let pushes = [], firstClaims = {}, startedAt = 0, finishedAt = 0, announced = '', notice = '', reported = false, closedEarly = false;
   let selectedTrace = 'r0', previewKey = '', baseForecast = null, patchedForecast = null;
-  let animationId = null, animationResolve = null, resizeObserver = null, demoWorld = null, demoKey = '';
+  const lifetime = new AbortController();
+  let resizeObserver = null, demoWorld = null, demoKey = '';
 
   const player = () => (displayWorld ?? world)?.robots.find(robot => robot.id === 'r0');
   const label = robotId => robotId === 'r0' ? tr('prod.you') : tr('prod.robot', { n: Math.max(0, world?.robots.findIndex(robot => robot.id === robotId) ?? Number(robotId.slice(1))) + 1 });
@@ -56,7 +58,7 @@ export function createProdUI(initialContainer, options = {}) {
   function configureHTML() {
     return `<main class="prod-page prod-configure"><div class="prod-mode-line"><button data-prod-action="home">${icon('back', 15)}${tr('prod.back')}</button><span class="prod-local-badge"><i></i>${tr('prod.local')}</span></div>
       <section class="prod-intro"><div><p class="eyebrow">${tr('prod.eyebrow')}</p><h1>${tr('prod.title')}</h1><p class="prod-intro-copy">${tr('prod.intro')}</p><div class="prod-facts"><div><strong>3</strong><span>${tr('prod.three')}</span></div><div><strong>12</strong><span>${tr('prod.twelve')}</span></div><div><strong>1</strong><span>${tr('prod.one')}</span></div></div></div><div class="prod-demo"><div class="prod-demo-caption"><span>${icon('grid', 16)}${tr('prod.previewWarehouse')}</span><code>12 × 9</code></div><canvas data-prod-canvas="demo" role="img" aria-label="${e(arenaDescription(demo()))}"></canvas><p>${tr('prod.previewWarehouseDetail')}</p></div></section>
-      <form class="prod-configuration" data-prod-form><div class="prod-config-heading"><span class="section-number">02</span><div><h2>${tr('prod.configure')}</h2><p>${tr('prod.localDetail')}</p></div></div><div class="prod-config-fields"><div class="prod-seed-control"><label for="prod-seed">${tr('prod.seedLabel')}</label><div><input id="prod-seed" name="seed" value="${e(config.seed)}" placeholder="${e(tr('prod.seedPlaceholder'))}" maxlength="120" autocomplete="off" required><button type="button" class="prod-seed-daily" data-prod-action="daily">${icon('calendar', 16)}${tr('prod.dailySeed')}</button></div></div><div class="prod-count-control"><label for="prod-bots">${tr('prod.botCount')}</label><select id="prod-bots" name="bots">${[3, 4, 5, 6, 7].map(count => `<option value="${count}" ${config.bots === count ? 'selected' : ''}>${tr('prod.botCountOption', { count, total: count + 1 })}</option>`).join('')}</select></div><fieldset class="prod-levels"><legend>${tr('prod.levelLabel')}</legend><div>${BOT_LEVELS.map(level => `<label class="prod-level ${config.level === level ? 'chosen' : ''}"><input type="radio" name="level" value="${level}" ${config.level === level ? 'checked' : ''}><span>${tr(`prod.level.${level}`)}</span><small>${tr(`prod.levelDesc.${level}`)}</small></label>`).join('')}</div></fieldset><button class="button primary prod-start" type="submit">${tr('prod.start')}${icon('arrow', 22)}</button></div></form>
+      <form class="prod-configuration" data-prod-form><div class="prod-config-heading"><span class="section-number">02</span><div><h2>${tr('prod.configure')}</h2><p>${tr('prod.localDetail')}</p></div></div><div class="prod-config-fields"><div class="prod-seed-control"><label for="prod-seed">${tr('prod.seedLabel')}</label><div><input id="prod-seed" name="seed" value="${e(config.seed)}" placeholder="${e(tr('prod.seedPlaceholder'))}" maxlength="120" autocomplete="off" required><button type="button" class="prod-seed-daily" data-prod-action="daily">${icon('calendar', 16)}${tr('prod.dailySeed')}</button></div></div><div class="prod-count-control"><label for="prod-bots">${tr('prod.botCount')}</label><select id="prod-bots" name="bots">${[3, 4, 5, 6, 7].map(count => `<option value="${count}" ${config.bots === count ? 'selected' : ''}>${tr('prod.botCountOption', { count, total: count + 1 })}</option>`).join('')}</select></div><fieldset class="prod-levels"><legend>${tr('prod.levelLabel')}</legend><div>${BOT_LEVELS.map(level => `<label class="prod-level ${config.level === level ? 'chosen' : ''}"><input type="radio" name="level" value="${level}" ${config.level === level ? 'checked' : ''}><span>${tr(`prod.level.${level}`)}</span><small>${tr(`prod.levelDesc.${level}`)}</small></label>`).join('')}</div></fieldset><button class="button primary launch prod-start" type="submit">${tr('prod.start')}${icon('arrow', 22)}</button></div></form>
       <aside class="prod-online-notice"><span class="prod-online-icon">${icon('info', 21)}</span><div><h2>${tr('prod.onlineTitle')}</h2><p>${tr('prod.onlineDetail')}</p></div><span>${tr('prod.onlineStatus')}</span></aside>${noticeHTML()}</main>`;
   }
   function noticeHTML() { return `<p class="prod-notice ${notice ? 'visible' : ''}" role="status" aria-live="polite">${e(notice ? tr(notice) : '')}</p>`; }
@@ -78,18 +80,55 @@ export function createProdUI(initialContainer, options = {}) {
       return `<div class="prod-observation" aria-label="${e(tr('prod.observedProgram', { name: label(robot.id), program }))}"><span><i style="background:${e(robot.color || '#3B8EA5')}"></i>${label(robot.id)}<small>${tr(`prod.level.${robot.bot || config.level}`)}</small></span><div class="prod-seen-program">${seen.map((op, index) => `<code class="${op ? 'known' : ''} ${activeTick === index ? 'active' : ''}" title="${op || tr('prod.unknownProgram')}">${shortOp(op)}</code>`).join('')}</div></div>`;
     }).join('')}</div></section>`;
   }
+
+  function consoleHTML() {
+    const robot=player();
+    const badge=`<span class="race-badge">${claimsHTML(robot)} ${robot.claims} / 3</span>`;
+    return programHTML(robot,{selected,pending,busy,activeTick,hoverPatch,badge});
+  }
+  function showPrediction() {
+    const item=container.querySelector('[data-prediction]');
+    if(!item||busy)return;
+    const forecast=patchedForecast||baseForecast;
+    const robot=forecast?.world.robots.find(r=>r.id==='r0');
+    if(!robot){item.textContent=tr('prod.forecastUnavailable');return;}
+    const start=player();
+    const gain=robot.claims-start.claims,falls=robot.falls-start.falls;
+    const position=String.fromCharCode(65+robot.x)+(robot.y+1);
+    const key=gain?'prod.aheadGain':falls?'prod.aheadFall':'prod.aheadPosition';
+    item.textContent=tr(key,{gain,falls,position});
+    item.dataset.forecast=gain?'gain':falls?'fall':'route';
+  }
   function playHTML() {
-    const state = displayWorld ?? world, robot = state.robots.find(item => item.id === 'r0');
-    return `<main class="prod-page prod-match"><div class="prod-mode-line"><button data-prod-action="home" ${busy ? 'disabled' : ''}>${icon('back', 15)}${tr('prod.back')}</button><span class="prod-local-badge"><i></i>${tr('prod.match', { count: state.robots.length })}</span><code>${e(config.seed)}</code></div>
-      <section class="prod-match-heading"><div><p class="eyebrow">${tr('prod.eyebrow')}</p><h1>${tr('prod.matchTitle')}</h1><p>${tr('prod.matchSubtitle')}</p></div><div class="prod-cycle-metric"><span>${tr('cycle')}</span><strong>${Math.min(state.cycle + 1, state.maxCycles)}<small> / ${state.maxCycles}</small></strong><span class="prod-priority-label">${priority(state)}</span></div></section>${scoreStrip(state)}
-      <div class="game-layout prod-game-layout"><section class="arena-panel"><div class="panel-topline"><div><span class="eyebrow">${tr('board')}</span><h2>${tr('warehouse')}</h2></div><span class="arena-dimensions">12 × 9</span></div><div class="arena-frame"><canvas data-prod-canvas="game" tabindex="0" aria-label="${e(arenaDescription(state))}" role="img"></canvas></div>${orderHTML(state)}<div class="arena-footer"><div class="trace-legend"><span><i></i>${tr('currentPath')}</span><span><i class="orange"></i>${tr('patchedPath')}</span></div><button class="speed-button" data-prod-action="speed" aria-label="${tr('speed')}">×${speed()}</button></div><div class="forecast-note"><span class="status-square"></span>${busy ? tr('prod.runningTick', { cycle: state.cycle + 1, tick: activeTick + 1 }) : tr('prod.ready')}<span class="forecast-ticks">${busy ? `${activeTick + 1} / 6` : '01—06'}</span></div></section><div data-prod-program>${programHTML(world.robots.find(item => item.id === 'r0'), { selected, pending, tick: activeTick, busy, lastSlot })}</div></div>
-      <div class="prod-forecast-warning">${icon('info', 17)}<p>${tr('prod.forecast')}<small>${tr('prod.forecastDetail')}</small></p></div><div class="below-board"><p>${tr('keyboard')}<br>${tr('prod.noClock')}</p><button data-prod-action="close" ${busy ? 'disabled' : ''}>${tr('prod.abandon')}</button></div>${trafficHTML()}${logHTML(log)}<p class="sr-only" aria-live="polite">${e(announced ? tr('prod.cycleAnnouncement', { ...announced, priority: priority(world) }) : '')}</p>${noticeHTML()}</main>`;
+    const state = displayWorld ?? world;
+    return `<main class="prod-page prod-match">
+      <section class="prod-match-heading">
+        <button class="go-up" data-prod-action="home" aria-label="${tr('prod.back')}" ${busy?'disabled':''}>${icon('back',19)}</button>
+        <div><h1>${tr('prod.matchTitle')}</h1><p>${tr('prod.matchSubtitle')}</p></div>
+        <div class="cycle-gauge"><span>${tr('cycle')}</span><strong>${Math.min(state.cycle+1,state.maxCycles)}<small> / ${state.maxCycles}</small></strong></div>
+      </section>
+      ${scoreStrip(state)}
+      <div class="station">
+        <section class="work-board">
+          <div class="board-guide">
+            ${icon('race',20)}<p data-prediction aria-live="polite">${busy&&activeTick>=0?tr('prod.runningTick',{cycle:state.cycle+1,tick:activeTick+1}):tr('prod.ready')}</p>
+            <button class="rate" data-prod-action="speed" aria-label="${tr('speed')} ×${speed()}">×${speed()}</button>
+          </div>
+          <div class="board-stage"><canvas data-prod-canvas="game" tabindex="0" aria-label="${e(arenaDescription(state))}" role="img"></canvas></div>
+          ${orderHTML(state)}
+        </section>
+        <div data-prod-program>${consoleHTML()}</div>
+      </div>
+      <div class="prod-forecast-warning">${icon('info',17)}<p>${tr('prod.forecast')}<small>${tr('prod.forecastDetail')}</small></p></div>
+      <div class="below-board"><p>${tr('keyboard')}<br>${tr('prod.noClock')}</p><button data-prod-action="close" ${busy?'disabled':''}>${tr('prod.abandon')}</button></div>
+      ${trafficHTML()}${logHTML(log)}
+      <p class="sr-only" aria-live="polite">${e(announced?tr('prod.cycleAnnouncement',{...announced,priority:priority(world)}):'')}</p>${noticeHTML()}</main>`;
   }
   function pushCount(robotId, received) { return pushes.filter(event => received ? event.robotId === robotId : event.by === robotId).length; }
   function endHTML() {
     const ranking = rankRobots(world), winner = ranking[0], won = winner.id === 'r0' && !closedEarly, robot = world.robots.find(item => item.id === 'r0');
-    return `<main class="prod-page prod-postmortem"><div class="prod-mode-line"><button data-prod-action="home">${icon('back', 15)}${tr('prod.back')}</button><span class="prod-local-badge"><i></i>${tr('prod.eyebrow')}</span></div><section class="result-sheet"><div class="result-topline"><span class="eyebrow">${tr('prod.match', { count: world.robots.length })}</span><span class="result-stamp ${won ? 'success' : 'failure'}">${tr(won ? 'prod.finishBadgeWin' : 'prod.finishBadgeLoss')}</span></div><div class="result-heading"><div><p class="eyebrow">${tr('prod.ranking')}</p><h1>${tr(closedEarly ? 'prod.finishClosed' : won ? 'prod.finishWin' : 'prod.finishLoss')}</h1><p>${closedEarly ? tr('prod.closed') : tr('prod.finishDetail', { name: label(winner.id), cycles: world.cycle })}</p></div><div class="prod-final-score"><strong>${robot.claims}<small> / 3</small></strong><span>${tr('prod.beacons')}</span></div></div><div class="result-stats"><div><span>${tr('cycle')}</span><strong>${world.cycle}<small> / 12</small></strong></div><div><span>${tr('falls')}</span><strong>${robot.falls}</strong></div><div><span>${tr('prod.pushesGiven')}</span><strong>${pushCount('r0', false)}</strong></div><div><span>${tr('prod.pushesReceived')}</span><strong>${pushCount('r0', true)}</strong></div></div><div class="result-actions"><button class="button primary" data-prod-action="replay-seed">${tr('prod.replaySeed')}${icon('loop', 19)}</button><button class="button outline" data-prod-action="configure">${tr('prod.configureAgain')}</button><button class="text-button" data-prod-action="copy-journal">${icon('copy', 17)}${tr('prod.copyJournal')}</button></div></section>
-      <section class="prod-postmortem-grid"><div class="prod-ranking"><div class="prod-panel-caption"><p class="eyebrow">${tr('prod.ranking')}</p><p>${tr('prod.rankingRule')}</p></div><div class="prod-rank-head"><span>${tr('prod.rank')}</span><span>${tr('prod.robotHeading')}</span><span>${tr('prod.beacons')}</span><span>${tr('falls')}</span></div>${ranking.map(row => `<div class="prod-rank-row ${row.id === 'r0' ? 'is-you' : ''}"><strong>${String(row.rank).padStart(2, '0')}</strong><div><span><i style="background:${e(row.color || '#F2652B')}"></i>${label(row.id)}</span><small>${firstClaims[row.id] ? tr('prod.firstClaim', firstClaims[row.id]) : tr('prod.noClaim')}</small></div><b>${row.claims}</b><b>${row.falls}</b></div>`).join('')}</div><section class="arena-panel prod-final-path"><div class="panel-topline"><div><span class="eyebrow">${label(selectedTrace)}</span><h2>${tr(lastClaimTraces[selectedTrace] ? 'prod.lastBeacon' : 'prod.lastCycle')}</h2></div></div><div class="prod-path-tabs">${world.robots.map((item, index) => `<button data-prod-trace="${e(item.id)}" class="${selectedTrace === item.id ? 'selected' : ''}" aria-label="${e(tr('prod.showPath', { name: label(item.id) }))}" aria-pressed="${selectedTrace === item.id}" style="--robot-color:${e(item.color || '#F2652B')}">${item.id === 'r0' ? tr('prod.you') : index + 1}</button>`).join('')}</div><div class="arena-frame"><canvas data-prod-canvas="result" role="img" aria-label="${e(tr('prod.showPath', { name: label(selectedTrace) }))}"></canvas></div><p class="prod-path-seed">${tr('seed')} <code>${e(config.seed)}</code><span>${Math.round((finishedAt - startedAt) / 1000)} s</span></p></section></section>${logHTML(log)}${trafficHTML()}${noticeHTML()}</main>`;
+    return `<main class="prod-page prod-postmortem report"><div class="prod-mode-line"><button data-prod-action="home">${icon('back', 15)}${tr('prod.back')}</button><span class="prod-local-badge"><i></i>${tr('prod.eyebrow')}</span></div><section class="result-sheet"><div class="result-topline"><span class="eyebrow">${tr('prod.match', { count: world.robots.length })}</span><span class="result-stamp ${won ? 'success' : 'failure'}">${tr(won ? 'prod.finishBadgeWin' : 'prod.finishBadgeLoss')}</span></div><div class="result-heading"><div><p class="eyebrow">${tr('prod.ranking')}</p><h1>${tr(closedEarly ? 'prod.finishClosed' : won ? 'prod.finishWin' : 'prod.finishLoss')}</h1><p>${closedEarly ? tr('prod.closed') : tr(won ? 'prod.finishYou' : 'prod.finishDetail', { name: label(winner.id), cycles: world.cycle })}</p></div><div class="prod-final-score"><strong>${robot.claims}<small> / 3</small></strong><span>${tr('prod.beacons')}</span></div></div><div class="result-stats"><div><span>${tr('cycle')}</span><strong>${world.cycle}<small> / 12</small></strong></div><div><span>${tr('falls')}</span><strong>${robot.falls}</strong></div><div><span>${tr('prod.pushesGiven')}</span><strong>${pushCount('r0', false)}</strong></div><div><span>${tr('prod.pushesReceived')}</span><strong>${pushCount('r0', true)}</strong></div></div><div class="result-actions"><button class="button primary" data-prod-action="replay-seed">${tr('prod.replaySeed')}${icon('loop', 19)}</button><button class="button outline" data-prod-action="configure">${tr('prod.configureAgain')}</button><button class="text-button" data-prod-action="copy-journal">${icon('copy', 17)}${tr('prod.copyJournal')}</button></div></section>
+      <section class="prod-postmortem-grid"><div class="prod-ranking"><div class="prod-panel-caption"><p class="eyebrow">${tr('prod.ranking')}</p><p>${tr('prod.rankingRule')}</p></div><div class="prod-rank-head"><span>${tr('prod.rank')}</span><span>${tr('prod.robotHeading')}</span><span>${tr('prod.beacons')}</span><span>${tr('falls')}</span></div>${ranking.map(row => `<div class="prod-rank-row ${row.id === 'r0' ? 'is-you' : ''}"><strong>${String(row.rank).padStart(2, '0')}</strong><div><span><i style="background:${e(row.color || '#F2652B')}"></i>${label(row.id)}</span><small>${firstClaims[row.id] ? tr('prod.firstClaim', firstClaims[row.id]) : tr('prod.noClaim')}</small></div><b>${row.claims}</b><b>${row.falls}</b></div>`).join('')}</div><section class="arena-panel prod-final-path"><div class="panel-topline"><div><span class="eyebrow">${label(selectedTrace)}</span><h2>${tr(lastClaimTraces[selectedTrace] ? 'prod.lastBeacon' : 'prod.lastCycle')}</h2></div></div><div class="prod-path-tabs">${world.robots.map((item, index) => `<button data-prod-trace="${e(item.id)}" class="${selectedTrace === item.id ? 'selected' : ''}" aria-label="${e(tr(item.id === 'r0' ? 'prod.showOwnPath' : 'prod.showPath', { name: label(item.id) }))}" aria-pressed="${selectedTrace === item.id}" style="--robot-color:${e(item.color || '#F2652B')}">${item.id === 'r0' ? tr('prod.you') : index + 1}</button>`).join('')}</div><div class="arena-frame"><canvas data-prod-canvas="result" role="img" aria-label="${e(tr(selectedTrace === 'r0' ? 'prod.showOwnPath' : 'prod.showPath', { name: label(selectedTrace) }))}"></canvas></div><p class="prod-path-seed">${tr('seed')} <code>${e(config.seed)}</code><span>${Math.round((finishedAt - startedAt) / 1000)} s</span></p></section></section>${logHTML(log)}${trafficHTML()}${noticeHTML()}</main>`;
   }
   function forecasts() {
     const key = `${world.cycle}|${JSON.stringify(hoverPatch || pending)}`;
@@ -109,7 +148,7 @@ export function createProdUI(initialContainer, options = {}) {
     }
     const canvas = container.querySelector('[data-prod-canvas="game"]');
     if (!canvas) return;
-    if (!busy) forecasts();
+    if (!busy) { forecasts(); showPrediction(); }
     const state = displayWorld ?? world;
     drawBoard(canvas, state, busy ? options : { baseTrace: baseForecast?.trace, patchTrace: patchedForecast?.trace, robotId: 'r0' });
   }
@@ -119,7 +158,7 @@ export function createProdUI(initialContainer, options = {}) {
     drawArena(canvas, state, presentation);
     {
       const box = canvas.getBoundingClientRect(); const width = box.width || 720; const height = box.height || 540;
-      const margin = drawOptions.compact ? 12 : 27;
+      const margin = drawOptions.compact ? Math.min(10,width*.024) : 27;
       const cell = Math.min((width - 2 * margin) / state.w, (height - 2 * margin) / state.h);
       const ox = (width - state.w * cell) / 2, oy = (height - state.h * cell) / 2;
       const ctx = canvas.getContext('2d');
@@ -147,7 +186,7 @@ export function createProdUI(initialContainer, options = {}) {
   }
   function refreshProgram() {
     const target = container?.querySelector('[data-prod-program]');
-    if (target) target.innerHTML = programHTML(world.robots.find(item => item.id === 'r0'), { selected, pending, tick: activeTick, busy, lastSlot });
+    if (target) target.innerHTML = consoleHTML();
     previewKey = ''; draw();
     container?.querySelector('[data-prod-canvas="game"]')?.focus({ preventScroll: true });
   }
@@ -164,27 +203,13 @@ export function createProdUI(initialContainer, options = {}) {
     if (!config.seed.trim()) { notice = 'prod.seedRequired'; render(); return; }
     game?.dispose();
     world = setupProd(config.seed, { count: config.bots + 1, level: config.level });
-    game = createLocalGame(world);
-    phase = 'play'; busy = false; selected = 0; pending = hoverPatch = null; activeTick = -1; lastSlot = -1;
+    game = createLocalGame(world,{training:config.level==='intern'});
+    phase = 'play'; busy = false; selected = 0; pending = hoverPatch = null; activeTick = -1;
     observed = Object.fromEntries(world.robots.map(robot => [robot.id, Array(6).fill(null)]));
     log = []; observationLog = []; frames = []; pushes = []; firstClaims = {}; lastClaimTraces = {}; lastCycle = [];
     currentOps = {}; displayWorld = null; previewKey = ''; notice = ''; announced = ''; reported = false; closedEarly = false; selectedTrace = 'r0';
     startedAt = Date.now(); finishedAt = 0;
     unlock(); playSound('gameplay'); render(); globalThis.scrollTo?.({top:0,behavior:'auto'}); container?.querySelector('[data-prod-canvas="game"]')?.focus({ preventScroll: true });
-  }
-  function animate(duration, painter) {
-    if (disposed || duration <= 0 || typeof requestAnimationFrame !== 'function') { painter(1); return Promise.resolve(); }
-    return new Promise(resolve => {
-      let startTime = null; animationResolve = resolve;
-      const frame = now => {
-        if (disposed) { animationId = null; animationResolve = null; resolve(); return; }
-        startTime ??= now;
-        const progress = Math.min(1, (now - startTime) / duration); painter(progress);
-        if (progress < 1) animationId = requestAnimationFrame(frame);
-        else { animationId = null; animationResolve = null; resolve(); }
-      };
-      animationId = requestAnimationFrame(frame);
-    });
   }
   function finish(early = false) {
     closedEarly = early; phase = 'result'; busy = false; displayWorld = null; currentOps = {}; activeTick = -1; finishedAt = Date.now();
@@ -208,26 +233,32 @@ export function createProdUI(initialContainer, options = {}) {
     catch { busy = false; displayWorld = null; notice = 'prod.error'; render(); return; }
     world = result.world; lastCycle = result.trace; frames.push(...result.trace);
     if (patch) log.push({ kind: 'patch', version: world.robots[0].version, slot: patch.slot, from: before.robots[0].program[patch.slot], to: patch.op });
-    lastSlot = patch?.slot ?? -1; pending = null;
-    for (let index = 0; index < result.trace.length; index++) {
-      if (disposed) return;
-      const frame = result.trace[index];
-      activeTick = frame.tick; displayWorld = frame.world; currentOps = {};
-      for (const event of frame.events) {
-        if (event.type === 'instruction') { currentOps[event.robotId] = event.op; observed[event.robotId][event.slot] = event.op; }
-        if (event.type === 'pushed' && event.kind === 'robot') pushes.push({ ...event });
-        if (event.type === 'claimed') {
-          lastClaimTraces[event.robotId] = result.trace.slice(0, index + 1);
-          if (!firstClaims[event.robotId]) firstClaims[event.robotId] = { cycle: before.cycle + 1, falls: frame.world.robots.find(item => item.id === event.robotId).falls };
+    pending = null;
+    await playTimeline(result.trace, {
+      duration: reduced() ? 0 : 450, speed, signal: lifetime.signal,
+      onStep(frame,index,visible) {
+        activeTick = frame.tick; displayWorld = frame.world; currentOps = {};
+        for (const event of frame.events) {
+          if (event.type === 'instruction') { currentOps[event.robotId] = event.op; observed[event.robotId][event.slot] = event.op; }
+          if (event.type === 'pushed' && event.kind === 'robot') pushes.push({ ...event });
+          if (event.type === 'claimed') {
+            lastClaimTraces[event.robotId] = result.trace.slice(0, index + 1);
+            if (!firstClaims[event.robotId]) firstClaims[event.robotId] = { cycle: before.cycle + 1, falls: frame.world.robots.find(item => item.id === event.robotId).falls };
+          }
+          if (visible) playSound(event.type);
         }
-        playSound(event.type);
-      }
-      render();
-      if (!reduced()) {
-        draw({ from: frame.before, progress: 0, events: frame.events });
-        await animate(450 / speed(), progress => draw({ from: frame.before, progress, events: frame.events }));
-      }
-    }
+      },
+      paint(frame,progress,changed) {
+        if(changed) {
+          container.querySelector('.prod-score-strip').outerHTML=scoreStrip(frame.world);
+          container.querySelector('[data-prod-program]').innerHTML=consoleHTML();
+          container.querySelector('[data-prediction]').textContent=tr('prod.runningTick',{cycle:before.cycle+1,tick:frame.tick+1});
+          container.querySelector('[data-prod-canvas="game"]').setAttribute('aria-label',arenaDescription(frame.world));
+          container.querySelector('.prod-traffic').outerHTML=trafficHTML();
+        }
+        draw({ from: frame.before, progress, events: frame.events });
+      },
+    });
     if (disposed) return;
     displayWorld = null; currentOps = {}; activeTick = -1; busy = false; previewKey = '';
     log.push({ kind: 'cycle', n: world.cycle, ...summarizeTrace(result.trace, 'r0') });
@@ -259,6 +290,16 @@ export function createProdUI(initialContainer, options = {}) {
     catch { notice = 'prod.copyUnavailable'; }
     render();
   }
+  function setRate(rate) {
+    settings.speed = rate;
+    notify({ type: 'settings', settings: { ...settings } });
+    const button=container?.querySelector('[data-prod-action="speed"]');
+    if(button) {
+      button.textContent='×'+speed();
+      button.setAttribute('aria-label',tr('speed')+' ×'+speed());
+    }
+    container?.querySelector('[data-prod-canvas="game"]')?.focus({preventScroll:true});
+  }
   function action(name) {
     if (name === 'home') { if (!busy) options.onHome?.(); return; }
     if (name === 'daily') { readConfiguration(); config.seed = todaySeed(); render(); return; }
@@ -266,11 +307,11 @@ export function createProdUI(initialContainer, options = {}) {
     if (name === 'deploy') return deploy();
     if (name === 'ship') return deploy(true);
     if (name === 'cancel') { pending = hoverPatch = null; refreshProgram(); return; }
-    if (name === 'close' && !busy) return finish(true);
+    if (name === 'close' && !busy && phase==='play') return options.onClose ? options.onClose() : finish(true);
     if (name === 'configure' && !busy) { phase = 'configure'; notice = ''; render(); globalThis.scrollTo?.({top:0,behavior:'auto'}); return; }
     if (name === 'copy-journal') return copyJournal();
     if (name === 'settings') return options.onSettings?.();
-    if (name === 'speed') { settings.speed = speed() === 4 ? 1 : speed() * 2; notify({ type: 'settings', settings: { ...settings } }); render(); }
+    if (name === 'speed') setRate(speed() === 4 ? 1 : speed() * 2);
   }
   function click(event) {
     const button = event.target.closest('button');
@@ -294,7 +335,8 @@ export function createProdUI(initialContainer, options = {}) {
   function input(event) { if (phase === 'configure' && event.target.name === 'seed') { config.seed = event.target.value; demoKey = ''; draw(); container?.querySelector('[data-prod-canvas="demo"]')?.setAttribute('aria-label', arenaDescription(demo())); } }
   function over(event) {
     const button = event.target.closest('[data-op]');
-    if (!button || button.disabled || phase !== 'play' || busy) return;
+    if (event.pointerType==='touch'||!button || button.disabled || phase !== 'play' || busy) return;
+    if(hoverPatch?.op===button.dataset.op||(selected===pending?.slot&&pending.op===button.dataset.op))return;
     hoverPatch = { slot: selected, op: button.dataset.op }; previewKey = ''; draw();
   }
   function out(event) {
@@ -303,19 +345,20 @@ export function createProdUI(initialContainer, options = {}) {
   }
   function keydown(event) {
     if (phase !== 'play' || busy || event.ctrlKey || event.metaKey || event.altKey || /INPUT|TEXTAREA|SELECT/.test(event.target.tagName) || globalThis.document?.querySelector('dialog[open]')) return;
-    // Buttons keep their native Enter/Space behavior, including Ship as is.
+    // Buttons keep native Enter/Space behavior.
     if (event.target.tagName === 'BUTTON' && (event.key === 'Enter' || event.code === 'Space')) return;
     let handled = true;
-    if (/^[1-6]$/.test(event.key)) { selected = Number(event.key) - 1; hoverPatch = null; refreshProgram(); }
+    const digit=/^[1-6]$/.test(event.key)?event.key:event.code?.match(/^Digit([1-6])$/)?.[1];
+    if (digit) { selected = Number(digit) - 1; hoverPatch = null; refreshProgram(); }
     else if (KEY_TO_OP[event.key.toLowerCase()]) choose(KEY_TO_OP[event.key.toLowerCase()]);
     else if (event.key === 'Enter' || event.code === 'Space') { if (!event.repeat) void deploy(); }
     else if (event.key === 'Escape') { pending = hoverPatch = null; refreshProgram(); }
     else if (['ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown'].includes(event.key)) { selected = (selected + (['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : 5)) % 6; hoverPatch = null; refreshProgram(); container?.querySelector(`[data-slot="${selected}"]`)?.focus({ preventScroll: true }); }
-    else if (['+', '=', '-'].includes(event.key)) { settings.speed = event.key === '-' ? Math.max(1, speed() / 2) : Math.min(4, speed() * 2); notify({ type: 'settings', settings: { ...settings } }); render(); }
+    else if (['+', '=', '-'].includes(event.key)) setRate(event.key === '-' ? Math.max(1, speed() / 2) : Math.min(4, speed() * 2));
     else handled = false;
     if (handled) { event.preventDefault(); event.stopPropagation(); }
   }
-  const handlers = { click, submit, change, input, pointerover: over, pointerout: out, keydown };
+  const handlers = { click, submit, change, input, pointermove: over, pointerout: out, keydown };
   function mount(nextContainer) {
     if (disposed) throw new Error('Prod UI is disposed');
     if (container) for (const [name, handler] of Object.entries(handlers)) container.removeEventListener(name, handler);
@@ -332,10 +375,10 @@ export function createProdUI(initialContainer, options = {}) {
     if (disposed) return;
     disposed = true; game?.dispose(); resizeObserver?.disconnect();
     if (container) for (const [name, handler] of Object.entries(handlers)) container.removeEventListener(name, handler);
-    if (animationId !== null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(animationId);
-    animationResolve?.(); animationResolve = null; animationId = null; container = null;
+    lifetime.abort(); container = null;
   }
-  const api = { mount, render, dispose, isBusy: () => busy, getPhase: () => phase };
+  const api = { mount, render, dispose, isBusy: () => busy, getPhase: () => phase,
+    closeEarly(){ if(!busy&&!disposed&&phase==='play')finish(true); } };
   mount(initialContainer);
   return api;
 }

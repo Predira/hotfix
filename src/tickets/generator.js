@@ -59,17 +59,17 @@ function* searchWithBudget(ticket, budget, stats, context, preferredSolution = [
     }
     return null;
   }
-  return yield* visit({ ...worldFromTicket(ticket), maxCycles: Number.MAX_SAFE_INTEGER }, budget, []);
+  return yield* visit({ ...context.initial, maxCycles: Number.MAX_SAFE_INTEGER }, budget, []);
 }
 
-function* solveSteps(ticket, { maxPatches = 3, preferredSolution = [] } = {}) {
+function* solveSteps(ticket, { maxPatches = 3, preferredSolution = [], initialWorld } = {}) {
   const started = clock();
   const stats = { nodes: 0, cycles: 0, milliseconds: 0 };
-  const initial = worldFromTicket(ticket);
+  const initial = initialWorld ?? worldFromTicket(ticket);
   const holes = Array.from(initial.tiles.keys()).filter(index => initial.tiles[index] === 2);
   const transitions = new Map();
   const context = {
-    holes,
+    holes, initial,
     advance(world, patch, knownKey) {
       // Solo tick semantics do not depend on cycle number. Reuse identical
       // transitions reached on different cycles, while retaining the cycle in

@@ -46,7 +46,8 @@ export default async function run() {
     let homeCalls = 0;
     setLanguage('fr');
     const first = fakeContainer();
-    ui = createProdUI(first, { settings, onProgress: value => notifications.push(value), onHome() { homeCalls++; } });
+    let closeRequested=0;
+    ui = createProdUI(first, { settings, onProgress: value => notifications.push(value), onHome() { homeCalls++; }, onClose(){closeRequested++;} });
     assert.equal(first.handlers.size, 7);
     assert.ok(first.innerHTML.includes(fr['prod.title']));
     assert.ok(first.innerHTML.includes(fr['prod.onlineStatus']));
@@ -68,8 +69,16 @@ export default async function run() {
     assert.ok(second.innerHTML.includes(en['prod.matchTitle']));
     assert.ok(!second.innerHTML.includes(en['prod.title']), 'remount does not reset to setup');
     ui.mount(second); assert.equal(second.handlers.size, 7, 'repeated mount never doubles event handlers');
+    let refocused=0;
+    second.querySelector=selector=>selector==='[data-prod-canvas="game"]'?{focus(){refocused++;}}:null;
     await second.click('speed'); assert.equal(settings.speed, 2);
-    await second.click('close'); assert.equal(ui.getPhase(), 'result');
+    second.handlers.get('keydown')({ target:{tagName:'CANVAS'},key:'+',preventDefault(){},stopPropagation(){} });
+    assert.equal(settings.speed,4);
+    assert.equal(refocused,2,'tap and key speed changes return keyboard controls to the board');
+    second.querySelector=()=>null;
+    await second.click('close'); assert.equal(ui.getPhase(), 'play');
+    assert.equal(closeRequested,1,'races cannot be lost to a single stray tap');
+    ui.closeEarly(); ui.closeEarly(); assert.equal(ui.getPhase(), 'result');
     const results = notifications.filter(item => item.type === 'prod-result');
     assert.equal(results.length, 1); assert.equal(results[0].closedEarly, true); assert.equal(results[0].won, false);
     ui.render(); assert.equal(notifications.filter(item => item.type === 'prod-result').length, 1, 'render never records duplicate result');

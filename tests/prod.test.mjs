@@ -29,6 +29,15 @@ export default async function run() {
   Object.assign(rankingWorld.robots[2], { claims: 2, falls: 0, lastClaim: 7 });
   assert.deepEqual(rankRobots(rankingWorld).map(row => row.id), ['r2', 'r1', 'r0', 'r3']);
   const shortWorld = setupProd('local-game', { cycles: 2, level: 'intern' });
+  const practice=createLocalGame(shortWorld,{training:true});
+  const firstMove={slot:0,op:shortWorld.robots[0].program[0]==='FWD'?'WAIT':'FWD'};
+  const firstTurn=practice.send(firstMove);
+  assert.deepEqual(firstTurn.patches[0].patch,firstMove);
+  assert(firstTurn.patches.slice(1).every(entry=>entry.patch===null));
+  assert(firstTurn.trace[0].events.filter(ev=>ev.type==='instruction').length===4);
+  const secondTurn=practice.send(null);
+  assert.deepEqual(secondTurn.patches,createLocalGame(firstTurn.world).send(null).patches);
+  practice.dispose();
   const game = createLocalGame(shortWorld);
   let callbacks = 0;
   const unsubscribe = game.onCycle(result => { callbacks++; assert.equal(result.patches.length, 4); });

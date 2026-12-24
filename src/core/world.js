@@ -19,6 +19,22 @@ export function createWorld(config = {}) {
   if (tiles.length !== w * h || tiles.some(value => value > HOLE)) throw new RangeError('Invalid tiles');
   const sourceConveyors = config.conveyors instanceof Map ? config.conveyors : new Map(config.conveyors ?? []);
   const conveyors = new Map([...sourceConveyors].map(([index, dir]) => [Number(index), direction(dir)]));
+  // Campaign equipment is fixed to the floor. Keep ordinary tickets byte
+  // compatible with the original generator, replay and room hashes.
+  let devices;
+  if (config.devices?.length) {
+    const seen = new Set();
+    devices = Object.freeze(config.devices.map(({ x, y, kind }) => {
+      const cell = y * w + x;
+      if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 || x >= w || y >= h ||
+          tiles[cell] !== FLOOR || conveyors.has(cell) || seen.has(cell) ||
+          !['turntable', 'portal', 'laser'].includes(kind)) throw new RangeError('Invalid device');
+      seen.add(cell);
+      return Object.freeze({ x, y, kind });
+    }));
+    const portals = devices.filter(item => item.kind === 'portal');
+    if (portals.length && portals.length !== 2) throw new RangeError('Portals must be paired');
+  }
   const robots = (config.robots ?? []).map((robot, index) => {
     const dir = direction(robot.dir);
     const program = [...(robot.program ?? Array(6).fill('WAIT'))];
@@ -31,7 +47,7 @@ export function createWorld(config = {}) {
     };
   });
   return {
-    ...config, w, h, tiles, conveyors, robots,
+    ...config, w, h, tiles, conveyors, robots, ...(devices ? { devices } : {}),
     crates: (config.crates ?? []).map((crate, index) => ({ ...crate, id: crate.id ?? `c${index}` })),
     beacons: (config.beacons ?? []).map((beacon, index) => ({ ...beacon, id: beacon.id ?? `b${index}` })),
     exit: config.exit ? { ...config.exit } : null,

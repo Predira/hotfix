@@ -1,6 +1,17 @@
 export const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const icon = (name, size=20) => {
   const paths = {
+    sound:'<path d="M11 5 6 9H3v6h3l5 4zm4 4q3 3 0 6m3-9q6 6 0 12"/>',
+    muted:'<path d="M11 5 6 9H3v6h3l5 4zm5 5 5 5m0-5-5 5"/>',
+    route:'<circle cx="5" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 6h10a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h10"/>',
+    bulb:'<path d="M9 17c0-3-4-4-4-9a7 7 0 0 1 14 0c0 5-4 6-4 9zm1 4h4"/>',
+    race:'<path d="M5 22V3m0 1c6-4 8 3 15 0v10c-7 3-9-4-15 0"/>',
+    chip:'<rect x="4" y="5" width="16" height="14" rx="4"/><path d="M1 10v4m22-4v4M9 10v3m6-3v3M12 5V2"/>',
+    ticket:'<path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zm12 0v3m0 3v2m0 3v3"/>',
+    rewind:'<path d="m3 9 5-5m-5 5 5 5M3 9h12a6 6 0 0 1 0 12h-4"/>',
+    lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>',
+    pause:'<path d="M8 5v14m8-14v14" stroke-width="4"/>',
+    undo:'<path d="M3 9a9 9 0 1 1 1 9M3 3v6h6"/>',
     arrow:'<path d="M4 12h16m-6-6 6 6-6 6"/>', play:'<path d="m9 5 11 7-11 7Z"/>', check:'<path d="m5 12 5 5L20 7"/>',
     code:'<path d="m8 7-5 5 5 5m8-10 5 5-5 5m-3-13-2 16"/>', grid:'<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',
     calendar:'<rect x="4" y="6" width="16" height="15" rx="2"/><path d="M8 3v6m8-6v6M4 11h16m-10 5h4"/>',

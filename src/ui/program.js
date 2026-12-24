@@ -1,16 +1,34 @@
 import { OPS } from '../core/opcodes.js';
 import { t } from './i18n.js';
 import { escapeHTML as e, opIcon, icon } from './dom.js';
+const pad=n=>String(n).padStart(2,'0');
 
-export function programHTML(robot,{selected=0,pending=null,tick=-1,busy=false,lastSlot=-1}={}){
-  return `<aside class="program-panel"><div class="program-heading"><div><span class="eyebrow">${t('program')}</span><h2>${t('programSub')}</h2></div><span class="version">v${robot.version}</span></div>
-    <div class="slots" role="group" aria-label="${t('program')}">${robot.program.map((op,i)=>{
+// Tickets and races share exactly the same controls and patch semantics.
+export function programHTML(robot,{
+  selected=0,pending=null,busy=false,activeTick:tick=-1,hoverPatch=null,inspect=-1,hint=null,
+  coach=false,callout='',badge='',controls='',canUndo=false,
+}={}) {
+  const op=robot.program[selected];
+  const patch=pending ? e(`${robot.program[pending.slot]} → ${pending.op}`) : '';
+  return `<aside class="console-panel">
+    <div class="console-title"><h2>${t('playProgram')}</h2><code>v${robot.version}</code>${badge}</div>
+    <div class="program-track" role="group" aria-label="${t('program')}">
+    ${robot.program.map((original,i)=>{
       const patched=pending?.slot===i;
-      return `<button class="slot ${selected===i?'selected':''} ${tick===i?'executing':''} ${patched?'patched':''}" data-slot="${i}" ${busy?'disabled':''} aria-pressed="${selected===i}" aria-label="${e(t('selectSlot',{n:i+1,op}))}"><span class="slot-number">0${i+1}</span><span class="op-glyph">${opIcon(patched?pending.op:op,22)}</span><span class="slot-code">${patched?`<del>${op}</del> ${pending.op}`:op}</span>${patched?'<span class="patch-dot">●</span>':lastSlot===i?`<span class="slot-version">v${robot.version}</span>`:''}</button>`;
+      const opcode=patched?pending.op:original;
+      const marker=hint?.slot===i || (coach && i===2 && selected!==2 && !pending);
+      return `<button type="button" class="step-button ${selected===i?'selected':''} ${patched?'patched':''} ${tick===i?'executing':''} ${inspect>=0 && inspect%6===i?'watching':''} ${marker?'suggested':''}" data-slot="${i}" ${busy?'disabled':''} aria-pressed="${selected===i}" aria-label="${e(t('selectSlot',{n:i+1,op:opcode}))}" title="${e(t('op'+opcode))}">
+        <span>${pad(i+1)}${patched?' ●':''}</span>${opIcon(opcode,24)}<code>${opcode}</code></button>`;
     }).join('')}</div>
-    <div class="patch-picker"><div class="picker-label"><span>${t('patchSlot',{n:selected+1})}</span><span class="key-hint">1–6</span></div><div class="op-options">${OPS.map(op=>`<button class="op-option ${pending?.slot===selected&&pending.op===op?'chosen':''}" data-op="${op}" ${busy||robot.program[selected]===op?'disabled':''} aria-label="${e(t('selectOp',{op}))}" title="${e(t('op'+op))}">${opIcon(op,20)}<span>${op}</span><kbd>${op[0]==='W'?'W':op==='BACK'?'B':op==='JUMP'?'J':op==='PUSH'?'P':op[0]}</kbd></button>`).join('')}</div></div>
-    <div class="patch-status ${pending?'ready':''}"><span>${pending?icon('code',16):icon('info',16)}</span><p>${pending?t('pending'):t('noPatch')}</p>${pending?`<button class="icon-button" data-action="cancel" title="${t('cancel')}">${icon('close',14)}</button>`:''}</div>
-    <button class="button deploy" data-action="deploy" ${busy?'disabled':''}>${icon(busy?'loop':'arrow',21)}${busy?t('running'):t('deploy')}<kbd aria-hidden="true">↵</kbd></button>
-    <button class="ship-button" data-action="ship" ${busy?'disabled':''}>${t('ship')} ${icon('arrow',16)}</button>
+    <div class="choice-title"><h3>${t('nextPatch',{n:selected+1})}</h3>
+      ${pending?`<span class="change-summary">${t('slotN',{n:pending.slot+1})} · ${patch}</span>`:`<span class="mini-key">1 — 6</span>`}</div>
+    <div class="patch-options">${OPS.map(code=>`<button type="button" data-op="${code}" class="patch-option ${pending?.slot===selected&&pending.op===code?'chosen':''} ${coach&&selected===2&&code==='FWD'&&!pending?'suggested':''}" ${busy||op===code?'disabled':''} aria-label="${e(t('changeOp',{name:t('op'+code[0]),op:code}))}" title="${e(t('op'+code))}">
+       ${opIcon(code,22)}<span>${t('op'+code[0])}</span><kbd>${code[0]}</kbd></button>`).join('')}
+       <button class="patch-option undo-option" data-action="${pending?'cancel':'rewind'}" ${busy||(!pending&&!canUndo)?'disabled':''} title="${t(pending?'cancel':'rewind')}">${icon('rewind',21)}<span>${t(pending?'cancelShort':'undo')}</span></button>
+    </div>
+    <div class="coach ${callout?'coaching':''}" role="status">${icon(callout?'bulb':'info',17)}<span id="op-explanation">${busy?t('running'):callout||t('op'+(hoverPatch?.op||(pending?.slot===selected?pending.op:op)))}</span></div>
+    <div class="commit-line">${pending?`<span>${t('patchReady',{n:pending.slot+1})}</span><code>${patch}</code>`:`<span>${busy?t('running'):t('unchanged')}</span>`}</div>
+    <button class="button primary launch console-deploy" data-action="deploy" ${busy?'disabled':''}>${icon(busy?'loop':'play',19)} ${t(busy?'running':pending?'deployPatch':'runUnchanged')}<kbd>↵</kbd></button>
+    ${controls}
   </aside>`;
 }
