@@ -12,10 +12,13 @@ if(!directory||mode&&mode!=='--online')throw new Error('node scripts/check-relea
 const root=fileURLToPath(new URL('../',import.meta.url));
 const git=(cwd,...args)=>execFileSync('git',args,{cwd,maxBuffer:16*1024*1024});
 const path=resolve(directory);
-const revision=git(root,'rev-parse','HEAD').toString().trim();
 const release=git(path,'rev-parse','HEAD').toString().trim();
 const meta=JSON.parse(git(path,'show','HEAD:release.json'));
-if(!meta.source?.endsWith('/tree/'+revision)||meta.site!==SITE)throw new Error('Wrong source commit or site');
+const revision=meta.source?.match(/^https:\/\/github\.com\/Predira\/hotfix\/tree\/([0-9a-f]{40})$/)?.[1];
+if(!revision||meta.site!==SITE)throw new Error('Wrong source commit or site');
+// The verifier can be improved after publication. Check ancestry, then
+// require a rebuild to reproduce every single byte of the public tree.
+git(root,'merge-base','--is-ancestor',revision,'HEAD');
 if(git(root,'status','--porcelain').length||git(path,'status','--porcelain').length)throw new Error('Commit or review pending changes first');
 const qr=await readFile(new URL('../docs/hotfix-android.png',import.meta.url));
 const {build,output}=await makeRelease({version:meta.version,sha:revision,qr});
@@ -41,7 +44,7 @@ if(mode==='--online'){
       if(name.endsWith('.webmanifest')&&!type.includes('json'))throw new Error(name+' MIME '+type);
       if(media){
         if(!type.startsWith('audio/')||Number(response.headers.get('content-length'))!==expected.length)throw new Error(name+' audio metadata differs');
-      }else if(digest(await response.arrayBuffer())!==digest(expected))throw new Error('Published bytes differ: '+url);
+      }else if(digest(new Uint8Array(await response.arrayBuffer()))!==digest(expected))throw new Error('Published bytes differ: '+url);
     }
   }
   await Promise.all(Array.from({length:5},check));
