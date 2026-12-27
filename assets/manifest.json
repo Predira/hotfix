@@ -1,6 +1,8 @@
 {
   "schemaVersion": 1,
-  "images": {},
+  "images": {
+    "title/rover": "img/hotfix-v2.png"
+  },
   "audio": {
     "music": {
       "title": [

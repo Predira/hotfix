@@ -137,6 +137,35 @@ function conveyors(world, events) {
   for (const candidate of candidates.values()) fillHole(world, candidate.object, candidate.kind, events);
 }
 
+// Equipment acts once after conveyors and falls, before exit checks. Portals
+// trigger on entry only. Standing still on the destination is safe.
+function equipment(input, world, tick, events) {
+  for (const robot of order(world)) {
+    const device = world.devices.find(item => item.x === robot.x && item.y === robot.y);
+    if (!device) continue;
+    if (device.kind === 'turntable') {
+      const fromDir = robot.dir;
+      robot.dir = (fromDir + 1) % 4;
+      events?.push({ type: 'turned', source: 'turntable', robotId: robot.id, fromDir, dir: robot.dir, at: point(robot) });
+    } else if (device.kind === 'laser') {
+      const op = robot.program[tick];
+      if (op === 'WAIT') continue;
+      robot.program[tick] = 'WAIT';
+      robot.version++;
+      events?.push({ type: 'erased', robotId: robot.id, slot: tick, op, at: point(robot) });
+    } else {
+      const before = input.robots.find(item => item.id === robot.id);
+      if (before.x === robot.x && before.y === robot.y) continue;
+      const dest = world.devices.find(item => item.kind === 'portal' && item !== device);
+      if (at(world, dest.x, dest.y)) continue;
+      const from = point(robot);
+      robot.x = dest.x;
+      robot.y = dest.y;
+      events?.push({ type: 'teleported', robotId: robot.id, from, to: point(robot) });
+    }
+  }
+}
+
 function relocateBeacon(world, beacon, events) {
   const candidates = [];
   for (let y = 0; y < world.h; y++) for (let x = 0; x < world.w; x++) {
@@ -182,6 +211,7 @@ export function step(input, tick = input.tick ?? 0, options = {}) {
   falls(world, events);
   conveyors(world, events);
   falls(world, events);
+  if (world.devices?.length) equipment(input, world, tick, events);
   claims(world, events);
   world.tick = tick;
   return { world, events: events ?? [] };

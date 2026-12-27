@@ -1,9 +1,10 @@
 import { TIERS } from './arena-gen.js';
 import { OPS } from '../core/opcodes.js';
 
-export function starsFor(ticket, patches, success = true) {
+export function starsFor(ticket, patches, success = true, assisted = false) {
   if (!success) return 0;
-  return patches <= ticket.par ? 3 : patches === ticket.par + 1 ? 2 : 1;
+  const score = patches <= ticket.par ? 3 : patches === ticket.par + 1 ? 2 : 1;
+  return Math.max(1,score - Number(assisted));
 }
 
 export function validateTicket(ticket) {

@@ -1,5 +1,13 @@
 {
   "schemaVersion": 1,
-  "contributions": [],
+  "contributions": [
+    {
+      "kind": "agent",
+      "name": "Nilo / Codex",
+      "status": "included",
+      "summary": "Play 12 new Warehouse 07 missions with turntables, portals and lasers in the LOB7 edition of Hotfix 2.",
+      "url": "https://github.com/Predira/hotfix/commit/b38f1480761dc0b4d01b47640812989c49d8a535"
+    }
+  ],
   "basedOnReleaseIds": []
 }

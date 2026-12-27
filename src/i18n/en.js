@@ -1,3 +1,4 @@
+import v2 from './v2-en.js';
 export default {
   tagline:'MAINTENANCE IN PRODUCTION', live:'System online', language:'Switch to French', home:'Home',
   heroEyebrow:'A SMALL INCIDENT IN PRODUCTION.', heroA:'It’s running.', heroB:'It’s broken.', heroC:'Your patch.',
@@ -9,7 +10,7 @@ export default {
   tier:'Priority', tier1:'P3 · Minor', tier2:'P2 · Incident', tier3:'P1 · Major', tier4:'SEV-1 · Production down',
   tierHelp:'Holes, conveyors and crates raise the difficulty.', starsTotal:'{count} stars collected',
   seedLabel:'Looking for an incident?', seedPlaceholder:'Enter a seed…', seedPlay:'Play this seed', seed:'Seed',
-  resume:'Resume ticket', import:'Import save', export:'Export save',
+  resume:'Resume ticket', loadSave:'Import save', export:'Export save',
   titleRuleA:'6 instructions', titleRuleB:'1 patch per cycle', titleRuleC:'0 randomness', warehouse:'WAREHOUSE 07',
   titleCaption:'Observe. Predict. Deploy.', titleDemo:'A program is already running. Its next move is yours to plan.',
   footer:'A small loop. Big consequences.', build:'TICKETS + PROD / v0.2 preview',
@@ -45,7 +46,7 @@ export default {
   opBACK:'Move one tile backward without turning. Never pushes.',
   opLEFT:'Turn a quarter turn left without moving.',
   opRIGHT:'Turn a quarter turn right without moving.',
-  opWAIT:'Do nothing for this tick.',
+  opWAIT:'Stay in place for one step. Floor equipment remains active.',
   opJUMP:'Jump two tiles, ignoring the middle tile. The landing must be free.',
   opPUSH:'Push the object in front one tile without moving.',
   ruleFloor:'Floor: nothing happens. Take a breath.',
@@ -69,4 +70,5 @@ export default {
   'ticket.beacon':'The beacon is waiting for its fix', 'ticket.onboarding':'One more step, back on track.',
   seedRequired:'Enter a seed to find an incident.', results:'Results', returnHome:'Back to home',
   emptyReplay:'Deploy a cycle to see its replay.', noMedia:'Silent', scoreLocked:'First daily score',
+  ...v2,
 };

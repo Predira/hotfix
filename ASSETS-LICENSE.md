@@ -9,9 +9,16 @@ The bundled Barlow and JetBrains Mono fonts have their own SIL Open Font License
 The unmodified LOB7 Rooms SDK is documented in `THIRD_PARTY_NOTICES.md`.
 
 The game includes the ElevenLabs and Suno recordings listed below, under
-separate service-specific terms. No Blender renders are included. The image
-manifest remains empty; the game draws procedural substitutes. Missing audio
-cues produce silence.
+separate service-specific terms. Missing audio cues produce silence.
+
+## Hotfix 2 artwork
+
+The warehouse illustration in `assets/img/hotfix-v2.png` was generated for
+this game with OpenAI image generation on 2026-12-24. The exact prompt,
+resolution and SHA-256 digest are in `assets/img/provenance.json`. The image
+is included as game artwork, separately from the MIT code license.
+The launcher icons are original Hotfix vectors in `assets/icons/rover.svg`
+and PNG renditions under the same MIT license as the other interface icons.
 
 ## Included ElevenLabs sound effects
 
@@ -108,6 +115,6 @@ as MIT or CC0 merely because they ship with this repository.
 The publisher verifies media rights for the actual generating account before
 publication. `assets/catalog.json` is a delivery checklist, not media evidence.
 
-## LOB7 static-export derivation
+## LOB7 static export
 
-This branch is derived from [source commit a375fb26b66847e8eed136fc3f1f6016d229bfe8](https://github.com/codex-lm/hotfix/commit/a375fb26b66847e8eed136fc3f1f6016d229bfe8). The development branch keeps the original AAC fallbacks, conversion tool and full tests. LOB7 rejects M4A files, so this export preserves every OGG byte and replaces only the six fallbacks with MP3 files encoded at 192 kbit/s directly from the hash-verified original recordings. The same trimming, crossfade and loudness preparation is applied. MP3 decoding, codec, duration, loudness and peaks were measured separately; the updated audits record both the preserved Vorbis and the new MP3 SHA-256 hashes. The short-cue LUFS limitation and all media-rights restrictions still apply. No new generation, download or purchase was made for this conversion.
+Hotfix 2 uses the same six recordings as the [previous LOB7 package](https://github.com/Predira/hotfix/tree/e129eaca00f6a5259ce82909d2a635394a514a32). The OGG files are byte-identical to the [2.0.0 source](https://github.com/Predira/hotfix/tree/b38f1480761dc0b4d01b47640812989c49d8a535). This package retains the previous MP3 fallbacks in place of unsupported M4A. The original source hashes, output hashes and measurements are recorded in `assets/audio/`. All media terms continue to apply.

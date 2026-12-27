@@ -1,10 +1,19 @@
 {
-  "title": "Hotfix",
-  "description": "Your robot runs a broken six-step program. Patch one instruction per cycle to resolve procedural tickets, or race 3-7 bots for beacons in Prod. Backlog, Sprint, daily challenge, English and French. Online rooms are not activated in this preview.",
+  "title": "Hotfix 2 · Warehouse 07",
+  "description": "Guide a little orange robot through twelve warehouse puzzles. Patch one instruction per cycle, watch the forecast and outsmart turntables, portals and lasers. Includes free play, a daily challenge, Sprint and local races against 3–7 bots. English and French.",
   "entrypoint": "index.html",
   "license": "MIT",
-  "genre": ["Puzzle", "Programming", "Strategy"],
-  "themes": ["Robots", "Factory", "Daily", "Versus"],
+  "genre": [
+    "Puzzle",
+    "Programming",
+    "Strategy"
+  ],
+  "themes": [
+    "Robots",
+    "Factory",
+    "Daily",
+    "Versus"
+  ],
   "controls": [
     "Mouse or touch: select a program slot, choose an instruction, then Deploy.",
     "Keyboard: 1-6 select a slot; F B L R W J P choose an instruction; Enter or Space deploy; Escape cancels.",
@@ -12,9 +21,16 @@
   ],
   "credits": [
     "Cédric Bernadac — game design and publication.",
-    "Developed with AI assistance (Codex). Original procedural canvas artwork.",
+    "Developed with Codex. Original canvas artwork and cover illustration created with OpenAI image generation.",
     "Music generated with Suno and sound cues generated with ElevenLabs. Media provenance and separate terms: ASSETS-LICENSE.md.",
     "Barlow by Jeremy Tribby and JetBrains Mono by JetBrains: SIL Open Font License 1.1.",
-    "LOB7 Rooms SDK bundled unmodified as lob7-rooms.js; real online rooms are not activated in this preview."
+    "LOB7 Rooms SDK bundled unmodified as lob7-rooms.js. Races are local against bots."
+  ],
+  "cover": "assets/img/hotfix-v2.png",
+  "icon": "assets/icons/hotfix-512.png",
+  "assetsLicense": "Original code, icons and procedural artwork: MIT. Barlow and JetBrains Mono fonts: SIL OFL 1.1. The warehouse illustration was generated for Hotfix 2 using OpenAI. Suno music and ElevenLabs sound effects are included as game media under their separate service terms. The illustration and recordings are excluded from MIT. Preserve ASSETS-LICENSE.md, assets/img/provenance.json, assets/audio/provenance.json and THIRD_PARTY_NOTICES.md.",
+  "screenshots": [
+    "screenshots/warehouse.png",
+    "screenshots/map.png"
   ]
 }
