@@ -1,8 +1,10 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "a375fb26b66847e8eed136fc3f1f6016d229bfe8",
-  "packagingCommit": "751dfa52917969a7b07c23c56c1c5065148091fd",
-  "version": "0.2.0-preview.3",
-  "audioFormats": ["ogg", "mp3"],
-  "publicationPinReason": "Keep the GitHub commit metadata response below the LOB7 recipe limit. The playable package and media are unchanged from packagingCommit."
+  "sourceCommit": "b38f1480761dc0b4d01b47640812989c49d8a535",
+  "audioFallbackCommit": "e129eaca00f6a5259ce82909d2a635394a514a32",
+  "version": "2.0.0",
+  "audioFormats": [
+    "ogg",
+    "mp3"
+  ]
 }
